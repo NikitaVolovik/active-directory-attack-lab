@@ -83,7 +83,7 @@ button{font:inherit;color:inherit}
 .lab.hov{background:#fff;color:#05060a;border-color:#fff}
 .hint{display:block;font:500 11px var(--mono);color:#7f8aa6;margin-top:2px}
 @media(max-width:760px){.pop{top:76px;right:14px;width:calc(100% - 28px);transform:translateY(-8px)}.pop.on{transform:none}.pop h3{font-size:20px}.pop p{font-size:14px}}
-@media(max-width:760px){.cap{top:auto;bottom:100px;max-height:56%}.term{display:none}.cap p{font-size:15px}}
+@media(max-width:760px){.cap{top:auto;bottom:100px;max-height:56%}.cap .recap .broke{font-size:14px}.cap:has(.recap){max-height:44%}.term{display:none}.cap p{font-size:15px}}
 
 .ctrl{position:absolute;left:max(3vw,16px);right:max(3vw,16px);bottom:24px;display:flex;align-items:center;gap:12px}
 .ib{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(9,11,17,.6);cursor:pointer;display:grid;place-items:center;transition:background .2s}
@@ -180,7 +180,7 @@ button{font:inherit;color:inherit}
       <li>That service account allowed to log in to the DC remotely</li>
       <li>Replication rights granted to a non admin group</li>
     </ul>
-    <span class="hint" data-hint>Point at any machine to see its part in the attack.</span>
+    <span class="hint" data-hint>${matchMedia("(pointer: coarse)").matches ? "Tap" : "Point at"} any machine to see its part in the attack.</span>
     <div class="btns"><a class="btn p" href="https://github.com/NikitaVolovik/active-directory-attack-lab">Read the write up ↗</a><button class="btn" data-act="replay">Watch again</button></div>
   </div>`;
 
@@ -271,6 +271,8 @@ button{font:inherit;color:inherit}
   function build3d() {
     const cv = $("stage"), app = $("app");
     const renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true, powerPreference: "high-performance"});
+    /* phones and tablets start lighter: no ambient occlusion or depth of field, smaller reflections and shadows */
+    const PHONE = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 900;
     let DPR = Math.min(devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(DPR);
     renderer.shadowMap.enabled = true;
@@ -331,7 +333,7 @@ button{font:inherit;color:inherit}
     /* lights */
     scene.add(new THREE.HemisphereLight(L(0x8a96b8), L(0x040506), .16));
     const key = new THREE.DirectionalLight(L(0xe8eeff), .9); key.position.set(9, 20, 10);
-    key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0003; key.shadow.normalBias = .025; key.shadow.radius = 4;
+    key.castShadow = true; key.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); key.shadow.bias = -.0003; key.shadow.normalBias = .025; key.shadow.radius = 4;
     Object.assign(key.shadow.camera, {left: -17, right: 17, top: 17, bottom: -17, near: 2, far: 50});
     scene.add(key);
     const rim = new THREE.DirectionalLight(L(0x3d5cff), .28); rim.position.set(-14, 9, -16); scene.add(rim);
@@ -652,7 +654,7 @@ button{font:inherit;color:inherit}
         let rt;
         if (renderer.capabilities.isWebGL2) { try { rt = new THREE.WebGLRenderTarget(800, 600, {minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.HalfFloatType}); } catch (e) { rt = undefined; } }
         composer = new THREE.EffectComposer(renderer, rt);
-        if (THREE.SSAOPass && THREE.SimplexNoise) {
+        if (!PHONE && THREE.SSAOPass && THREE.SimplexNoise) {
           try {
             ssao = new THREE.SSAOPass(scene, camera, 800, 600);
             ssao.kernelRadius = .5; ssao.minDistance = .0008; ssao.maxDistance = .04;
@@ -661,7 +663,7 @@ button{font:inherit;color:inherit}
           } catch (e) { ssao = null; }
         }
         if (!ssao) composer.addPass(new THREE.RenderPass(scene, camera));
-        if (THREE.BokehPass) {
+        if (!PHONE && THREE.BokehPass) {
           try {
             bokeh = new THREE.BokehPass(scene, camera, {focus: 15, aperture: .00045, maxblur: .006, width: 800, height: 600});
             const br = bokeh.render.bind(bokeh); bokeh.render = (...a) => { const back = hideFx(); br(...a); back(); };
@@ -701,7 +703,7 @@ button{font:inherit;color:inherit}
     const sm = t => t * t * (3 - 2 * t);
     const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tA = new THREE.Vector3(), tB = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), tmpC = new THREE.Color();
     const LED = {red: L(0xff3d2e).multiplyScalar(1.8), redOff: L(0x2a0a08), grn: L(0x3dff9a).multiplyScalar(1.6), grnOff: L(0x0a2a18), cyn: L(0x6fd3ff).multiplyScalar(1.6), cynOff: L(0x0a1a26), gld: L(0xffcf3d).multiplyScalar(1.8), gldOff: L(0x2a2000)};
-    let mx = 0, my = 0, W = 1, H = 1, off = 0;
+    let mx = 0, my = 0, W = 1, H = 1, off = 0, offY = 0;
     app.addEventListener("pointermove", e => { const r = app.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5; });
     const fit = () => {
       W = cv.clientWidth || 1; H = cv.clientHeight || 1;
@@ -711,7 +713,7 @@ button{font:inherit;color:inherit}
         if (fxaa) fxaa.material.uniforms.resolution.value.set(1 / (W * DPR), 1 / (H * DPR));
         grade.uniforms.res.value.set(W * DPR, H * DPR);
       }
-      if (mirror && mirror.getRenderTarget) mirror.getRenderTarget().setSize(Math.round(W * DPR * .6), Math.round(H * DPR * .6));
+      if (mirror && mirror.getRenderTarget) mirror.getRenderTarget().setSize(Math.round(W * DPR * (PHONE ? .4 : .6)), Math.round(H * DPR * (PHONE ? .4 : .6)));
     };
     const stageRO = new ResizeObserver(fit); stageRO.observe(cv); fit();
     const boot0 = performance.now();
@@ -780,7 +782,8 @@ button{font:inherit;color:inherit}
       if (!calm) camPos.y += Math.sin(now / 2200) * .18 * rs;
       camera.position.copy(camPos); look.lerp(camLook, calm ? 1 : .12); camera.lookAt(look);
       off += ((W > 900 && p > .5 ? (p < LAST - .5 ? -W * .14 : -W * .08) : 0) - off) * (calm ? 1 : .05);
-      if (Math.abs(off) > .5) camera.setViewOffset(W, H, off, 0, W, H); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+      offY += ((W < 760 && p > .5 ? H * .2 : 0) - offY) * (calm ? 1 : .05);
+      if (Math.abs(off) > .5 || Math.abs(offY) > .5) camera.setViewOffset(W, H, off, offY, W, H); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
       overhead.visible = camera.position.y < 9.4;
       const hiCam = Math.max(0, Math.min(1, (camera.position.y - 8) / 6));
       shaftMat.opacity = .05 * (1 - hiCam);
