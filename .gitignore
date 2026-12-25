@@ -1,13 +1,3 @@
-# Local lab build and evidence, kept off the repo
-Vagrantfile
-scripts/
-evidence/
-AD-Lab-Tutorial.pdf
-
-# Vagrant runtime and large artifacts
-.vagrant/
-*.box
-
-# OS cruft
+# OS files
 .DS_Store
 Thumbs.db
