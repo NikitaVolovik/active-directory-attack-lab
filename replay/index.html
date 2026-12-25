@@ -53,7 +53,7 @@ button{font:inherit;color:inherit}
 .blue span{font:500 10.5px var(--mono);color:var(--cyan);border:1px solid rgba(111,211,255,.45);border-radius:4px;padding:2px 6px;margin-top:2px;white-space:nowrap}
 .blue p{margin:0;font-size:14.5px;color:#d7dbe6}
 
-.hero{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);width:min(900px,calc(100% - 32px));text-align:center;transition:opacity .5s}
+.hero{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);width:min(900px,calc(100% - 32px));text-align:center;transition:opacity .35s}
 .hero.hide{opacity:0;pointer-events:none}
 .swipe{display:none;margin-top:26px;font:500 12px var(--mono);color:var(--mid)}
 .touch .swipe{display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -233,7 +233,7 @@ button{font:inherit;color:inherit}
   const segs = [...segsEl.children];
   const setPlay = on => { playing = on; playBtn.setAttribute("aria-label", on ? "Pause" : "Play"); playIcon.innerHTML = on ? '<rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/>' : '<path d="M4 2l10 6-10 6z"/>'; };
   setPlay(playing);
-  const go = i => { cur = Math.max(0, Math.min(LAST, i)); holdLeft = HOLD[cur]; };
+  const go = i => { cur = Math.max(0, Math.min(LAST, i)); holdLeft = HOLD[cur]; hero.classList.toggle("hide", cur !== 0); };
   const replay = () => { p = 0; go(0); shown = -1; setPlay(true); };
   segs.forEach(b => b.addEventListener("click", () => go(+b.dataset.i)));
   playBtn.addEventListener("click", () => { if (cur === LAST && !playing) replay(); else setPlay(!playing); });
@@ -283,6 +283,7 @@ button{font:inherit;color:inherit}
     else { p = cur; if (playing && cur < LAST) { holdLeft -= dt; if (holdLeft <= 0) go(cur + 1); } }
     if (cur === LAST && Math.abs(p - LAST) < .01 && playing) setPlay(false);
     if (Math.abs(p - cur) < .3) showCap(cur);
+    hero.classList.toggle("hide", cur !== 0 || p > .05);
     segs.forEach((s, i) => { s.classList.toggle("on", i === cur); s.firstChild.firstChild.style.width = (Math.max(0, Math.min(1, p - i + 1)) * 100) + "%"; });
   };
 
