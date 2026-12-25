@@ -6,6 +6,12 @@ network. Every password here is a weak lab value I set on purpose.
 
 Hashes in the screenshots are blurred.
 
+## Watch the replay
+
+The whole attack as an animated 3D replay, step by step, with the real commands and what the blue team would see.
+
+[![Watch the replay](https://img.shields.io/badge/%E2%96%B6%20%20Watch%20the%20replay-ff3d2e?style=for-the-badge)](https://nikitavolovik.github.io/active-directory-attack-lab/replay/)
+
 ## Attack path
 
 1. Recon: scan the DC and list the valid users.
