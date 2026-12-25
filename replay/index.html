@@ -55,6 +55,10 @@ button{font:inherit;color:inherit}
 
 .hero{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);width:min(900px,calc(100% - 32px));text-align:center;transition:opacity .5s}
 .hero.hide{opacity:0;pointer-events:none}
+.swipe{display:none;margin-top:26px;font:500 12px var(--mono);color:var(--mid)}
+.touch .swipe{display:flex;flex-direction:column;align-items:center;gap:8px}
+.swipe i{font-style:normal;font-size:18px;color:var(--ink);animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(4px);opacity:.5}50%{transform:translateY(-6px);opacity:1}}
 .hero .k{justify-content:center}
 .hero h1{font:700 clamp(42px,7vw,96px)/1 var(--sans);letter-spacing:-.035em;margin:0 0 14px}
 .hero h1 em{font-style:normal;color:var(--red)}
@@ -116,6 +120,7 @@ button{font:inherit;color:inherit}
     <div class="k"><span class="n">attack replay</span> · 1 domain controller · 0 starting credentials</div>
     <h1>Zero credentials to <em>Domain Admin.</em></h1>
     <p>A full Active Directory attack on a small home lab, replayed in seven moves. Every command is real and documented in the repository.</p>
+    <div class="swipe" aria-hidden="true"><i>↑</i>Drag up to move through the attack</div>
   </div>
   <div class="cap hide" id="cap" aria-live="polite"></div>
 
@@ -241,13 +246,40 @@ button{font:inherit;color:inherit}
   });
   let wheelLock = 0;
   $("app").addEventListener("wheel", e => { if (e.target.closest(".card")) return; const t = performance.now(); if (t < wheelLock || Math.abs(e.deltaY) < 20) return; wheelLock = t + 900; go(cur + (e.deltaY > 0 ? 1 : -1)); }, {passive: true});
-  let t0t = null;
-  $("app").addEventListener("touchstart", e => { t0t = e.touches[0]; }, {passive: true});
-  $("app").addEventListener("touchend", e => { if (!t0t) return; const t = e.changedTouches[0], dx = t.clientX - t0t.clientX, dy = t.clientY - t0t.clientY; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1)); t0t = null; }, {passive: true});
+  /* touch: drag up and down to move through the attack, swipe sideways to step */
+  const TOUCH = matchMedia("(pointer: coarse)").matches;
+  if (TOUCH) document.documentElement.classList.add("touch");
+  let drag = null, scrub = false;
+  const appEl = $("app");
+  appEl.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || e.target.closest(".card, button, a, .pop")) { drag = null; return; }
+    const t = e.touches[0]; drag = {x: t.clientX, y: t.clientY, p0: p, last: t.clientY, lt: performance.now(), v: 0, mode: ""};
+  }, {passive: true});
+  appEl.addEventListener("touchmove", e => {
+    if (!drag) return;
+    const t = e.touches[0], dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+    if (!drag.mode && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) drag.mode = Math.abs(dy) > Math.abs(dx) ? "v" : "h";
+    if (drag.mode !== "v") return;
+    e.preventDefault();
+    if (!scrub) { scrub = true; setPlay(false); }
+    const now = performance.now(); drag.v = (drag.last - t.clientY) / Math.max(1, now - drag.lt); drag.last = t.clientY; drag.lt = now;
+    p = Math.max(0, Math.min(LAST, drag.p0 - dy / (innerHeight * .45)));
+    cur = Math.round(p); holdLeft = HOLD[cur];
+  }, {passive: false});
+  const endDrag = e => {
+    if (!drag) return;
+    const t = e.changedTouches[0], dx = t.clientX - drag.x;
+    if (drag.mode === "v") { const fling = Math.max(-1, Math.min(1, drag.v * 280 / (innerHeight * .45))); go(Math.round(Math.max(0, Math.min(LAST, p + fling)))); scrub = false; }
+    else if (drag.mode === "h" && Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1));
+    drag = null;
+  };
+  appEl.addEventListener("touchend", endDrag, {passive: true});
+  appEl.addEventListener("touchcancel", endDrag, {passive: true});
 
   const tick = dt => {
     const gap = cur - p, speed = Math.abs(gap) > 1.2 ? 1.4 : 1 / 2.2;
-    if (Math.abs(gap) > .0005) p += Math.sign(gap) * Math.min(Math.abs(gap), dt * speed);
+    if (scrub) {}
+    else if (Math.abs(gap) > .0005) p += Math.sign(gap) * Math.min(Math.abs(gap), dt * speed);
     else { p = cur; if (playing && cur < LAST) { holdLeft -= dt; if (holdLeft <= 0) go(cur + 1); } }
     if (cur === LAST && Math.abs(p - LAST) < .01 && playing) setPlay(false);
     if (Math.abs(p - cur) < .3) showCap(cur);
